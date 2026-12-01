@@ -41,6 +41,7 @@ import org.videolan.vlc.gui.helpers.hf.StoragePermissionsDelegate
 import org.videolan.vlc.gui.helpers.hf.getDocumentFiles
 import org.videolan.vlc.repository.DirectoryRepository
 import org.videolan.vlc.util.FileUtils
+import org.videolan.vlc.util.UsbDvd
 import java.io.File
 
 open class FileBrowserProvider(
@@ -51,7 +52,6 @@ open class FileBrowserProvider(
         url, sort, desc), Observer<MutableList<UsbDevice>> {
 
     private var storagePosition = -1
-    private var otgPosition = -1
 
     init {
         fetch()
@@ -93,14 +93,7 @@ open class FileBrowserProvider(
             dataset.value = arrayListOf()
             return
         }
-        if (VlcMigrationHelper.isLolliPopOrLater && !ExternalMonitor.devices.isEmpty()) {
-            val otg = MLServiceLocator.getAbstractMediaWrapper("otg://".toUri()).apply {
-                title = context.getString(R.string.otg_device_title)
-                type = MediaWrapper.TYPE_DIR
-            }
-            otgPosition = devices.size
-            devices.add(otg)
-        }
+        devices.addAll(usbEntries(ExternalMonitor.devices.getList()))
         dataset.value = devices
         // observe devices & favorites
         ExternalMonitor.devices.observeForever(this@FileBrowserProvider)
@@ -166,18 +159,28 @@ open class FileBrowserProvider(
     }
 
     override fun onChanged(list: MutableList<UsbDevice>) {
-        if (list.isNullOrEmpty()) {
-            if (otgPosition != -1) {
-                dataset.remove(otgPosition)
-                otgPosition = -1
-            }
-        } else if (otgPosition == -1) {
-            val otg = MLServiceLocator.getAbstractMediaWrapper("otg://".toUri()).apply {
+        // Replace the USB entries, listed after the storages
+        dataset.getList().filter { it is MediaWrapper && it.location in USB_ENTRIES }.forEach { dataset.remove(it) }
+        usbEntries(list).forEachIndexed { index, entry -> dataset.add(storagePosition + 1 + index, entry) }
+    }
+
+    /** "OTG device" for USB storage and "USB DVD drive" for USB DVD drives */
+    private fun usbEntries(devices: List<UsbDevice>?): List<MediaLibraryItem> {
+        val entries = mutableListOf<MediaLibraryItem>()
+        if (VlcMigrationHelper.isLolliPopOrLater && devices.orEmpty().any { !UsbDvd.isDrive(it) })
+            entries.add(MLServiceLocator.getAbstractMediaWrapper("otg://".toUri()).apply {
                 title = context.getString(R.string.otg_device_title)
                 type = MediaWrapper.TYPE_DIR
-            }
-            otgPosition = storagePosition+1
-            dataset.add(otgPosition, otg)
-        }
+            })
+        if (!filePicker && devices.orEmpty().any { UsbDvd.isDrive(it) })
+            entries.add(MLServiceLocator.getAbstractMediaWrapper(UsbDvd.BROWSER_ENTRY.toUri()).apply {
+                title = context.getString(R.string.usb_dvd)
+                type = MediaWrapper.TYPE_DIR
+            })
+        return entries
+    }
+
+    companion object {
+        private val USB_ENTRIES = listOf("otg://", UsbDvd.BROWSER_ENTRY)
     }
 }

@@ -55,6 +55,7 @@ import org.videolan.tools.setVisible
 import org.videolan.vlc.R
 import org.videolan.vlc.gui.BaseFragment
 import org.videolan.vlc.gui.SecondaryActivity
+import org.videolan.vlc.gui.UsbDvdActivity
 import org.videolan.vlc.gui.dialogs.CONFIRM_PERMISSION_CHANGED
 import org.videolan.vlc.gui.dialogs.CtxActionReceiver
 import org.videolan.vlc.gui.dialogs.KEY_PERMISSION_CHANGED
@@ -72,6 +73,7 @@ import org.videolan.vlc.gui.view.TitleListView
 import org.videolan.vlc.media.MediaUtils
 import org.videolan.vlc.repository.BrowserFavRepository
 import org.videolan.vlc.util.ContextOption
+import org.videolan.vlc.util.UsbDvd
 import org.videolan.vlc.util.ContextOption.CTX_ADD_FOLDER_AND_SUB_PLAYLIST
 import org.videolan.vlc.util.ContextOption.CTX_ADD_FOLDER_PLAYLIST
 import org.videolan.vlc.util.ContextOption.CTX_FAV_ADD
@@ -398,6 +400,10 @@ class MainBrowserFragment : BaseFragment(), View.OnClickListener, CtxActionRecei
                 }
             } else {
                 if (item.itemType == MediaLibraryItem.TYPE_MEDIA) {
+                    if (UsbDvd.BROWSER_ENTRY == item.location) {
+                        startActivity(Intent(requireActivity(), UsbDvdActivity::class.java))
+                        return
+                    }
                     if ("otg://" == item.location) {
                         val rootUri = OtgAccess.otgRoot.value
                         if (rootUri == null) {

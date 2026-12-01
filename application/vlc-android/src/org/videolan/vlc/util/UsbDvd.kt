@@ -42,6 +42,10 @@ import org.videolan.vlc.BuildConfig
 object UsbDvd {
     val MRL: Uri = Uri.parse("dvd://")
 
+    /** Location of the "USB DVD drive" entry in the storage browser */
+    const val BROWSER_SCHEME = "usbdvd"
+    const val BROWSER_ENTRY = "$BROWSER_SCHEME://"
+
     private const val SUBCLASS_ATAPI = 0x02 // CD/DVD command set; USB sticks use 0x06
     private const val PROTOCOL_BULK_ONLY = 0x50
 
@@ -55,7 +59,12 @@ object UsbDvd {
                 it.interfaceProtocol == PROTOCOL_BULK_ONLY
         }
 
-    fun findDrives(usbManager: UsbManager) = usbManager.deviceList.values.filter { storageInterface(it) != null }
+    fun isDrive(device: UsbDevice) = storageInterface(device) != null
+
+    fun findDrives(usbManager: UsbManager) = usbManager.deviceList.values.filter { isDrive(it) }
+
+    /** Whether [uri] is a disc being read from the open drive */
+    fun isOpen(uri: Uri?) = connection != null && uri?.scheme == MRL.scheme
 
     /** Opens the drive and takes it from Android's storage driver. Needs the USB permission. */
     @Synchronized
