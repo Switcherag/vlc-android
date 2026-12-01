@@ -79,3 +79,6 @@ libvlcpp.pc
 lib/
 /buildsystem/automation/certificates/
 /buildsystem/.check-commits/
+
+# buildsystem/usb-dvd-release.sh output
+/usb-dvd-release/
