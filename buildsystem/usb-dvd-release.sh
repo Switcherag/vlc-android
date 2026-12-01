@@ -8,6 +8,8 @@
 #   ANDROID_SDK=... NDK_32=<NDK r21> NDK_64=<NDK r27-r29> \
 #       buildsystem/usb-dvd-release.sh [abi...]
 # ABIs default to: armeabi-v7a arm64-v8a x86_64
+# PACKAGE_ONLY=1 reuses the native code already built (when only the app
+# changed) and only packages the APKs.
 # Output: $OUT (default ./usb-dvd-release) with the APKs and SHA256SUMS.
 set -e
 
@@ -25,7 +27,7 @@ STRIP=$NDK_64/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip
 PATH="$(pwd -P)/libvlcjni/vlc/extras/tools/build/bin:$PATH"
 export ANDROID_SDK PATH
 
-for abi in $ABIS; do
+[ "$PACKAGE_ONLY" = 1 ] || for abi in $ABIS; do
     case $abi in
         armeabi-v7a|x86) ndk=$NDK_32 ;;
         *)               ndk=$NDK_64 ;;
