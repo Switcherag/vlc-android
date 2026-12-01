@@ -363,6 +363,35 @@ if [ -z "$VLC_SRC_DIR" ]; then
     (cd ${VLC_LIBJNI_PATH} && ./buildsystem/get-vlc.sh ${get_vlc_args})
 fi
 
+#############################
+# vlc-android's VLC patches #
+#############################
+# Patches in buildsystem/patches/vlc go on top of the VLC sources prepared by
+# libvlcjni; the contribs they change are rebuilt. A copy of each applied patch
+# is kept so that an updated patch replaces the previous version.
+VLC_PATCH_DIR="${VLC_SRC_DIR:-${VLC_LIBJNI_PATH}/vlc}"
+VLC_APPLIED_PATCHES="$(git -C "$VLC_PATCH_DIR" rev-parse --absolute-git-dir)/vlc-android-patches"
+mkdir -p "$VLC_APPLIED_PATCHES"
+for patch in "$(pwd -P)"/buildsystem/patches/vlc/*.patch; do
+    [ -f "$patch" ] || continue
+    applied="$VLC_APPLIED_PATCHES/$(basename "$patch")"
+    if git -C "$VLC_PATCH_DIR" apply --reverse --check "$patch" 2>/dev/null; then
+        cp "$patch" "$applied"
+        continue # already applied
+    fi
+    if [ -f "$applied" ] && git -C "$VLC_PATCH_DIR" apply --reverse --check "$applied" 2>/dev/null; then
+        diagnostic "VLC sources: reverting the previous $(basename "$patch")"
+        git -C "$VLC_PATCH_DIR" apply --reverse "$applied"
+    fi
+    diagnostic "VLC sources: applying $(basename "$patch")"
+    git -C "$VLC_PATCH_DIR" apply "$patch" || fail "VLC sources: cannot apply $(basename "$patch")"
+    cp "$patch" "$applied"
+    for pkg in $(sed -n 's|^+++ b/contrib/src/\([^/]*\)/.*|\1|p' "$patch" | sort -u); do
+        rm -rf "$VLC_PATCH_DIR"/contrib/contrib-android-*/"$pkg" \
+               "$VLC_PATCH_DIR"/contrib/contrib-android-*/".$pkg"
+    done
+done
+
 # Always clone VLC when using --init since we'll need to package some files
 # during the final assembly (lua/hrtfs/..)
 if [ "$GRADLE_SETUP" = 1 ]; then
