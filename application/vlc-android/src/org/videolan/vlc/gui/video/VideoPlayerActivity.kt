@@ -235,6 +235,7 @@ import org.videolan.vlc.util.LocaleUtil
 import org.videolan.vlc.util.LocaleUtil.localeEquivalent
 import org.videolan.vlc.util.Permissions
 import org.videolan.vlc.util.Util
+import org.videolan.vlc.util.UsbDvd
 import org.videolan.vlc.util.hasNotch
 import org.videolan.vlc.util.isTalkbackIsEnabled
 import org.videolan.vlc.util.share
@@ -271,6 +272,7 @@ open class VideoPlayerActivity : AppCompatActivity(), PlaybackService.Callback, 
     var isShowingDialog: Boolean = false
     internal var isLoading: Boolean = false
         private set
+    private var usbDvdInfoShown = false
     private var isPlaying = false
     private var loadingImageView: ImageView? = null
     var enableCloneMode: Boolean = false
@@ -387,6 +389,10 @@ open class VideoPlayerActivity : AppCompatActivity(), PlaybackService.Callback, 
                         switchToAudioMode(true)
                     }
                     LOADING_ANIMATION -> startLoading()
+                    USB_DVD_SLOW_OPEN -> {
+                        usbDvdInfoShown = true
+                        overlayDelegate.showInfo(R.string.usb_dvd_reading, USB_DVD_INFO_DURATION, R.string.usb_dvd_reading_first_play)
+                    }
                     HIDE_INFO -> overlayDelegate.hideOverlay(true)
                     SHOW_INFO -> overlayDelegate.showOverlay()
                     HIDE_SEEK -> touchDelegate.hideSeekOverlay()
@@ -2465,6 +2471,8 @@ open class VideoPlayerActivity : AppCompatActivity(), PlaybackService.Callback, 
         anim.addAnimation(rotate)
         loadingImageView.setVisible()
         loadingImageView?.startAnimation(anim)
+        // A USB DVD can take minutes to open when its keys have to be recovered: say so
+        if (UsbDvd.isOpen(videoUri)) handler.sendEmptyMessageDelayed(USB_DVD_SLOW_OPEN, USB_DVD_SLOW_OPEN_DELAY)
     }
 
     /**
@@ -2476,6 +2484,11 @@ open class VideoPlayerActivity : AppCompatActivity(), PlaybackService.Callback, 
         isLoading = false
         loadingImageView.setInvisible()
         loadingImageView?.clearAnimation()
+        handler.removeMessages(USB_DVD_SLOW_OPEN)
+        if (usbDvdInfoShown) {
+            usbDvdInfoShown = false
+            overlayDelegate.hideInfo()
+        }
     }
 
     fun onClickDismissTips(@Suppress("UNUSED_PARAMETER") v: View) {
@@ -2606,6 +2619,9 @@ open class VideoPlayerActivity : AppCompatActivity(), PlaybackService.Callback, 
         val videoRemoteFlow = MutableStateFlow<String?>(null)
 
         private const val LOADING_ANIMATION_DELAY = 1000
+        private const val USB_DVD_SLOW_OPEN = 15
+        private const val USB_DVD_SLOW_OPEN_DELAY = 3000L
+        private const val USB_DVD_INFO_DURATION = 10 * 60 * 1000
 
         @Volatile
         internal var sDisplayRemainingTime: Boolean = false
