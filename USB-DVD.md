@@ -75,8 +75,10 @@ The next `compile.sh` run swaps in the new patch and rebuilds libdvdcss.
   The output should match `test/csstest /dev/sr0 <sector>`.
 - **Device:** `adb install` the APK, plug the drive (use both USB plugs if it
   has two), accept "Open VLC?", or select **USB DVD drive** in the TV home
-  Browsing row or the phone Browse tab. When opening takes more than 3 s, the
-  player shows "Reading the DVD…". Logs: `adb logcat | grep -iE 'libdvdcss|dvdnav|UsbDvd'`.
+  Browsing row or the phone Browse tab. Once VLC has the USB permission, the
+  entry is named after the disc (ISO 9660 volume name), checked at start, on
+  USB plug/unplug and when the TV home comes back; never in the background.
+  When opening takes more than 3 s, the player shows "Reading the DVD…". Logs: `adb logcat | grep -iE 'libdvdcss|dvdnav|UsbDvd'`.
 - **Emulator:** images have no USB host service, so the app's flow cannot run
   there. A rootable `google_apis` x86_64 image with
   `-usb-passthrough vendorid=…,productid=…` still runs VLC on the drive: as root,

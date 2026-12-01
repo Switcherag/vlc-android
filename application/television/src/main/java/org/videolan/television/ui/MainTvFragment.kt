@@ -373,6 +373,8 @@ class MainTvFragment : BrowseSupportFragment(), OnItemViewSelectedListener, OnIt
         super.onStart()
         if (selectedItem is MediaWrapper) lifecycleScope.updateBackground(requireActivity(), backgroundManager, selectedItem)
         model.refresh()
+        // Back on the home: the disc in a USB DVD drive may have changed
+        model.probeUsbDvd()
     }
 
     override fun onStop() {

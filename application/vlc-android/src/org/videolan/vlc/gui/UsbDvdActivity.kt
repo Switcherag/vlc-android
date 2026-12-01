@@ -34,7 +34,11 @@ import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.videolan.resources.util.parcelable
+import org.videolan.tools.AppScope
 import org.videolan.vlc.R
 import org.videolan.vlc.gui.video.VideoPlayerActivity
 import org.videolan.vlc.util.UsbDvd
@@ -78,9 +82,14 @@ class UsbDvdActivity : Activity() {
 
     private fun play(usbManager: UsbManager, device: UsbDevice) {
         if (!UsbDvd.open(usbManager, device)) return fail(R.string.usb_dvd_open_failed)
-        // Every disc has the same MRL: never resume at another disc's position
-        VideoPlayerActivity.start(this, UsbDvd.MRL, fromStart = true)
-        finish()
+        AppScope.launch {
+            val disc = withContext(Dispatchers.IO) { UsbDvd.probe(usbManager, device) }
+            if (isFinishing || isDestroyed) return@launch
+            if (disc == UsbDvd.Disc.Empty) return@launch fail(R.string.usb_dvd_no_disc)
+            // Every disc has the same MRL: never resume at another disc's position
+            VideoPlayerActivity.start(this@UsbDvdActivity, UsbDvd.MRL, fromStart = true)
+            finish()
+        }
     }
 
     private fun fail(@StringRes message: Int) {

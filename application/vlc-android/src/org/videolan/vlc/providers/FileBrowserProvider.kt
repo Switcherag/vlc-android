@@ -22,6 +22,8 @@ package org.videolan.vlc.providers
 
 import android.content.Context
 import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbManager
+import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.lifecycle.Observer
 import kotlinx.coroutines.launch
@@ -90,6 +92,7 @@ open class FileBrowserProvider(
             dataset.value = arrayListOf()
             return
         }
+        probeUsbDvd(ExternalMonitor.devices.getList())
         devices.addAll(usbEntries(ExternalMonitor.devices.getList()))
         dataset.value = devices
         // observe devices & favorites
@@ -156,9 +159,20 @@ open class FileBrowserProvider(
     }
 
     override fun onChanged(list: MutableList<UsbDevice>) {
-        // Replace the USB entries, listed after the storages as in browseRootImpl()
-        dataset.getList().filter { it is MediaWrapper && it.location in USB_ENTRIES }.forEach { dataset.remove(it) }
-        usbEntries(list).forEach { dataset.add(it) }
+        launch {
+            probeUsbDvd(list)
+            // Replace the USB entries, listed after the storages as in browseRootImpl()
+            dataset.getList().filter { it is MediaWrapper && it.location in USB_ENTRIES }.forEach { dataset.remove(it) }
+            usbEntries(list).forEach { dataset.add(it) }
+        }
+    }
+
+    /** Asks a plugged USB DVD drive for its disc, to name its entry. Only while browsing, never in the background. */
+    private suspend fun probeUsbDvd(devices: List<UsbDevice>?) {
+        if (filePicker) return
+        val usbManager = context.getSystemService<UsbManager>() ?: return
+        val drive = devices.orEmpty().firstOrNull { UsbDvd.isDrive(it) }
+        withContext(coroutineContextProvider.IO) { if (drive == null) UsbDvd.forgetDisc() else UsbDvd.probe(usbManager, drive) }
     }
 
     /** "OTG device" for USB storage and "USB DVD drive" for USB DVD drives */
@@ -171,7 +185,8 @@ open class FileBrowserProvider(
             })
         if (!filePicker && devices.orEmpty().any { UsbDvd.isDrive(it) })
             entries.add(MLServiceLocator.getAbstractMediaWrapper(UsbDvd.BROWSER_ENTRY.toUri()).apply {
-                title = context.getString(R.string.usb_dvd)
+                // Named after the disc when VLC knows it
+                title = (UsbDvd.disc as? UsbDvd.Disc.Inserted)?.label ?: context.getString(R.string.usb_dvd)
                 type = MediaWrapper.TYPE_DIR
             })
         return entries

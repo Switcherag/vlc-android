@@ -153,10 +153,9 @@ class MainTvModel(app: Application) : AndroidViewModel(app), Medialibrary.OnMedi
 
     private val videoObserver = Observer<Any> { updateVideos() }
 
-    // USB devices plugged or unplugged: show or hide the USB DVD drive card
-    private val usbObserver = Observer<List<UsbDevice>> {
-        if (!updateActor.isClosedForSend) updateActor.trySend(Unit)
-    }
+    // USB devices plugged or unplugged: look for a USB DVD drive and its disc
+    private val usbObserver = Observer<List<UsbDevice>> { probeUsbDvd() }
+    private var usbDvdPlugged = false
 
     init {
         medialibrary.addOnMedialibraryReadyListener(this)
@@ -167,6 +166,30 @@ class MainTvModel(app: Application) : AndroidViewModel(app), Medialibrary.OnMedi
         PlaylistManager.showAudioPlayer.observeForever(playerObserver)
         mediaMetadataRepository.getAllLive().observeForever(videoObserver)
         ExternalMonitor.devices.observeForever(usbObserver)
+        probeUsbDvd()
+    }
+
+    /**
+     * Asks a plugged USB DVD drive for its disc, and updates the browsing row
+     * when that changes. Called at start, on USB changes, and when the TV home
+     * is shown again (MainTvFragment); never in the background.
+     */
+    fun probeUsbDvd() = viewModelScope.launch {
+        val usbManager = context.getSystemService<UsbManager>() ?: return@launch
+        val before = UsbDvd.disc
+        val drive = UsbDvd.findDrives(usbManager).firstOrNull()
+        withContext(Dispatchers.IO) { if (drive == null) UsbDvd.forgetDisc() else UsbDvd.probe(usbManager, drive) }
+        val changed = UsbDvd.disc != before || (drive != null) != usbDvdPlugged
+        usbDvdPlugged = drive != null
+        if (changed) updateActor.trySend(Unit)
+    }
+
+    /** A plugged USB DVD drive, named after its disc when VLC knows it */
+    private fun usbDvdCard(): DummyItem? {
+        if (!usbDvdPlugged) return null
+        val drive = context.getString(R.string.usb_dvd)
+        val label = (UsbDvd.disc as? UsbDvd.Disc.Inserted)?.label
+        return DummyItem(HEADER_USB_DVD, label ?: drive, if (label != null) drive else null)
     }
 
     fun refresh() = viewModelScope.launch {
@@ -291,10 +314,7 @@ class MainTvModel(app: Application) : AndroidViewModel(app), Medialibrary.OnMedi
         val directories = DirectoryRepository.getInstance(context).getMediaDirectoriesList(context).toMutableList()
         if (!showInternalStorage && directories.isNotEmpty()) directories.removeAt(0)
         directories.forEach { if (it.location.scanAllowed()) list.add(it) }
-        context.getSystemService<UsbManager>()?.let { usbManager ->
-            if (UsbDvd.findDrives(usbManager).isNotEmpty())
-                list.add(DummyItem(HEADER_USB_DVD, context.getString(R.string.usb_dvd), null))
-        }
+        usbDvdCard()?.let { list.add(it) }
 
         if (networkMonitor.isLan) {
             list.add(DummyItem(HEADER_NETWORK, context.getString(R.string.network_browsing), null))
