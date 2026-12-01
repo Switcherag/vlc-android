@@ -366,7 +366,7 @@ fi
 #############################
 # vlc-android's VLC patches #
 #############################
-# Patches in buildsystem/patches/vlc go on top of the VLC sources prepared by
+# Patches in buildsystem/patches/vlc go on top of the VLC 3 sources prepared by
 # libvlcjni; the contribs they change are rebuilt. A copy of each applied patch
 # is kept so that an updated patch replaces the previous version.
 VLC_PATCH_DIR="${VLC_SRC_DIR:-${VLC_LIBJNI_PATH}/vlc}"
@@ -374,6 +374,13 @@ VLC_APPLIED_PATCHES="$(git -C "$VLC_PATCH_DIR" rev-parse --absolute-git-dir)/vlc
 mkdir -p "$VLC_APPLIED_PATCHES"
 for patch in "$(pwd -P)"/buildsystem/patches/vlc/*.patch; do
     [ -f "$patch" ] || continue
+    if [ "$FORCE_VLC_4" = 1 ]; then
+        diagnostic "VLC sources: $(basename "$patch") targets VLC 3, not applied"
+        continue
+    fi
+    if [ "$PREBUILT_CONTRIBS" = 1 ] && grep -q '^+++ b/contrib/src/' "$patch"; then
+        fail "VLC sources: $(basename "$patch") changes contribs, which prebuilt contribs (-t) do not have"
+    fi
     applied="$VLC_APPLIED_PATCHES/$(basename "$patch")"
     if git -C "$VLC_PATCH_DIR" apply --reverse --check "$patch" 2>/dev/null; then
         cp "$patch" "$applied"
