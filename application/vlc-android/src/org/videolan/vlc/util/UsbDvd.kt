@@ -42,15 +42,17 @@ import org.videolan.vlc.BuildConfig
 object UsbDvd {
     val MRL: Uri = Uri.parse("dvd://")
 
+    private const val SUBCLASS_ATAPI = 0x02 // CD/DVD command set; USB sticks use 0x06
     private const val PROTOCOL_BULK_ONLY = 0x50
 
     @Volatile private var connection: UsbDeviceConnection? = null
     @Volatile private var device: UsbDevice? = null
 
-    /** The mass-storage interface of USB DVD drives (USB sticks have one too) */
+    /** The mass-storage interface of USB DVD drives, told apart from USB sticks by its subclass */
     private fun storageInterface(device: UsbDevice): UsbInterface? =
         (0 until device.interfaceCount).map { device.getInterface(it) }.firstOrNull {
-            it.interfaceClass == UsbConstants.USB_CLASS_MASS_STORAGE && it.interfaceProtocol == PROTOCOL_BULK_ONLY
+            it.interfaceClass == UsbConstants.USB_CLASS_MASS_STORAGE && it.interfaceSubclass == SUBCLASS_ATAPI &&
+                it.interfaceProtocol == PROTOCOL_BULK_ONLY
         }
 
     fun findDrives(usbManager: UsbManager) = usbManager.deviceList.values.filter { storageInterface(it) != null }

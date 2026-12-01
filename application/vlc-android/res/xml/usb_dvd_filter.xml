@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- USB mass-storage devices using the Bulk-Only Transport (0x50): USB DVD drives -->
+<!-- USB DVD drives: mass storage (8) with the CD/DVD command set (subclass 2,
+     SFF-8020i) over the Bulk-Only Transport (0x50). USB sticks use subclass 6. -->
 <resources>
-    <usb-device class="8" protocol="80" />
+    <usb-device class="8" subclass="2" protocol="80" />
 </resources>
