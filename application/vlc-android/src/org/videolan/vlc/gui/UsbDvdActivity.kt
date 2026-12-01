@@ -21,6 +21,7 @@
 package org.videolan.vlc.gui
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -30,6 +31,7 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
@@ -55,21 +57,37 @@ class UsbDvdActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val usbManager = getSystemService<UsbManager>()
+        usbManager?.let { UsbDvd.logDevices(it, "UsbDvdActivity, ${intent.action ?: "started"}") }
         val device = intent.parcelable<UsbDevice>(UsbManager.EXTRA_DEVICE)
             ?: usbManager?.let { UsbDvd.findDrives(it).firstOrNull() }
         when {
-            usbManager == null || device == null -> fail(R.string.usb_dvd_no_drive)
+            usbManager == null -> fail(R.string.usb_dvd_no_drive)
+            device == null -> showDevices(usbManager)
             usbManager.hasPermission(device) -> play(usbManager, device)
             else -> requestPermission(usbManager, device)
         }
+    }
+
+    /** No drive: show what Android does report, to tell a USB problem from a VLC one */
+    private fun showDevices(usbManager: UsbManager) {
+        val devices = UsbDvd.describeDevices(usbManager)
+        val message = getString(R.string.usb_dvd_devices) + "\n\n" +
+            (devices.takeIf { it.isNotEmpty() }?.joinToString("\n") ?: getString(R.string.usb_dvd_no_devices))
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.usb_dvd_no_drive)
+            .setMessage(message)
+            .setPositiveButton(android.R.string.ok, null)
+            .setOnDismissListener { finish() }
+            .show()
     }
 
     private fun requestPermission(usbManager: UsbManager, device: UsbDevice) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 unregisterPermissionReceiver()
-                if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) play(usbManager, device)
-                else fail(R.string.usb_dvd_permission_denied)
+                val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+                Log.i(TAG, "USB permission ${if (granted) "granted" else "refused"} for ${UsbDvd.describe(device)}")
+                if (granted) play(usbManager, device) else fail(R.string.usb_dvd_permission_denied)
             }
         }
         permissionReceiver = receiver
@@ -84,6 +102,7 @@ class UsbDvdActivity : Activity() {
         if (!UsbDvd.open(usbManager, device)) return fail(R.string.usb_dvd_open_failed)
         AppScope.launch {
             val disc = withContext(Dispatchers.IO) { UsbDvd.probe(usbManager, device) }
+            Log.i(TAG, "play: $disc")
             if (isFinishing || isDestroyed) return@launch
             if (disc == UsbDvd.Disc.Empty) return@launch fail(R.string.usb_dvd_no_disc)
             // Every disc has the same MRL: never resume at another disc's position
@@ -108,6 +127,7 @@ class UsbDvdActivity : Activity() {
     }
 
     companion object {
+        private const val TAG = "VLC/UsbDvd"
         private const val ACTION_USB_PERMISSION = "org.videolan.vlc.USB_DVD_PERMISSION"
     }
 }

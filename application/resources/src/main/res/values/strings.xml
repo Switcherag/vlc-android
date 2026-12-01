@@ -1452,6 +1452,8 @@
     <string name="usb_dvd_permission_denied">Access to the USB DVD drive was refused</string>
     <string name="usb_dvd_open_failed">Cannot open the USB DVD drive</string>
     <string name="usb_dvd_no_disc">No disc in the USB DVD drive</string>
+    <string name="usb_dvd_devices">USB devices Android reports (vendor:product, interfaces class/subclass/protocol):</string>
+    <string name="usb_dvd_no_devices">None</string>
     <string name="usb_dvd_reading">Reading the DVD…</string>
     <string name="usb_dvd_reading_first_play">The first play of a disc can take a few minutes</string>
 </resources>

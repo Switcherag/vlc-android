@@ -67,6 +67,23 @@ object UsbDvd {
 
     fun findDrives(usbManager: UsbManager) = usbManager.deviceList.values.filter { isDrive(it) }
 
+    /** "0e8d:1887 Mass Storage Device [08/02/50]" for each USB device Android reports, for diagnostics */
+    fun describeDevices(usbManager: UsbManager): List<String> = usbManager.deviceList.values.map { describe(it) }
+
+    fun describe(device: UsbDevice): String {
+        val interfaces = (0 until device.interfaceCount).map { device.getInterface(it) }
+            .joinToString(" ") { "[%02x/%02x/%02x]".format(it.interfaceClass, it.interfaceSubclass, it.interfaceProtocol) }
+        val drive = if (isDrive(device)) " ← USB DVD drive" else ""
+        return "%04x:%04x %s %s%s".format(device.vendorId, device.productId, device.productName ?: "", interfaces, drive)
+    }
+
+    /** Logs what Android reports, to diagnose a drive that is not detected */
+    fun logDevices(usbManager: UsbManager, reason: String) {
+        val devices = describeDevices(usbManager)
+        Log.i(TAG, "USB devices ($reason): ${devices.size}")
+        devices.forEach { Log.i(TAG, "  $it") }
+    }
+
     /** dvd:// with no location (a title may follow): the drive, not an ISO or a folder */
     private fun isDriveMrl(uri: Uri?) = uri != null && uri.scheme == MRL.scheme &&
         uri.authority.isNullOrEmpty() && uri.path.isNullOrEmpty()
@@ -81,11 +98,13 @@ object UsbDvd {
         if (connection != null && this.device?.deviceName == device.deviceName) return true
         close()
         val usbInterface = storageInterface(device) ?: return false
-        val newConnection = usbManager.openDevice(device) ?: return false
+        val newConnection = usbManager.openDevice(device) ?: return false.also { Log.w(TAG, "cannot open ${describe(device)}") }
         if (!newConnection.claimInterface(usbInterface, true)) {
+            Log.w(TAG, "cannot claim interface ${usbInterface.id} of ${describe(device)}")
             newConnection.close()
             return false
         }
+        Log.i(TAG, "opened ${describe(device)}, fd ${newConnection.fileDescriptor}")
         connection = newConnection
         this.device = device
         // libdvdcss logs to logcat (tag "libdvdcss"); show its debug messages too

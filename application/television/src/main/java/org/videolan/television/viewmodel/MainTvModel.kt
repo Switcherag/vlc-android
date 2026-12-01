@@ -176,6 +176,7 @@ class MainTvModel(app: Application) : AndroidViewModel(app), Medialibrary.OnMedi
      */
     fun probeUsbDvd() = viewModelScope.launch {
         val usbManager = context.getSystemService<UsbManager>() ?: return@launch
+        UsbDvd.logDevices(usbManager, "TV home")
         val before = UsbDvd.disc
         val drive = UsbDvd.findDrives(usbManager).firstOrNull()
         withContext(Dispatchers.IO) { if (drive == null) UsbDvd.forgetDisc() else UsbDvd.probe(usbManager, drive) }
