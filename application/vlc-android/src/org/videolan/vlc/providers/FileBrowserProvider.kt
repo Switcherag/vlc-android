@@ -51,8 +51,6 @@ open class FileBrowserProvider(
         private val showDummyCategory: Boolean = true, sort:Int, desc:Boolean) : BrowserProvider(context, dataset,
         url, sort, desc), Observer<MutableList<UsbDevice>> {
 
-    private var storagePosition = -1
-
     init {
         fetch()
     }
@@ -75,7 +73,6 @@ open class FileBrowserProvider(
             directory.type = MediaWrapper.TYPE_DIR
             if (AndroidDevices.EXTERNAL_PUBLIC_DIRECTORY == mediaDirLocation) {
                 directory.setDisplayTitle(internalmemoryTitle)
-                storagePosition = devices.size
             } else {
                 val deviceName = FileUtils.getStorageTag(directory.title)
                 if (deviceName != null) directory.setDisplayTitle(deviceName)
@@ -159,9 +156,9 @@ open class FileBrowserProvider(
     }
 
     override fun onChanged(list: MutableList<UsbDevice>) {
-        // Replace the USB entries, listed after the storages
+        // Replace the USB entries, listed after the storages as in browseRootImpl()
         dataset.getList().filter { it is MediaWrapper && it.location in USB_ENTRIES }.forEach { dataset.remove(it) }
-        usbEntries(list).forEachIndexed { index, entry -> dataset.add(storagePosition + 1 + index, entry) }
+        usbEntries(list).forEach { dataset.add(it) }
     }
 
     /** "OTG device" for USB storage and "USB DVD drive" for USB DVD drives */

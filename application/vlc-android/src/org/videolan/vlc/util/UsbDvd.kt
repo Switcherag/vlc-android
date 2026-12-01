@@ -63,12 +63,18 @@ object UsbDvd {
 
     fun findDrives(usbManager: UsbManager) = usbManager.deviceList.values.filter { isDrive(it) }
 
+    /** dvd:// with no location (a title may follow): the drive, not an ISO or a folder */
+    private fun isDriveMrl(uri: Uri?) = uri != null && uri.scheme == MRL.scheme &&
+        uri.authority.isNullOrEmpty() && uri.path.isNullOrEmpty()
+
     /** Whether [uri] is a disc being read from the open drive */
-    fun isOpen(uri: Uri?) = connection != null && uri?.scheme == MRL.scheme
+    fun isOpen(uri: Uri?) = connection != null && isDriveMrl(uri)
 
     /** Opens the drive and takes it from Android's storage driver. Needs the USB permission. */
     @Synchronized
     fun open(usbManager: UsbManager, device: UsbDevice): Boolean {
+        // Already open, maybe playing: keep the descriptor libdvdcss is reading
+        if (connection != null && this.device?.deviceName == device.deviceName) return true
         close()
         val usbInterface = storageInterface(device) ?: return false
         val newConnection = usbManager.openDevice(device) ?: return false
@@ -98,6 +104,6 @@ object UsbDvd {
     /** Points VLC's DVD module to the open drive */
     fun addMediaOptions(media: IMedia, uri: Uri) {
         val fd = connection?.fileDescriptor ?: return
-        if (uri.scheme == MRL.scheme) media.addOption(":dvd=usbdvd:$fd")
+        if (isDriveMrl(uri)) media.addOption(":dvd=usbdvd:$fd")
     }
 }

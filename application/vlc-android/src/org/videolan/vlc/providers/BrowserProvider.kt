@@ -69,6 +69,7 @@ import org.videolan.tools.livedata.LiveDataset
 import org.videolan.vlc.R
 import org.videolan.vlc.util.ModelsHelper
 import org.videolan.vlc.util.TextUtils
+import org.videolan.vlc.util.UsbDvd
 import org.videolan.vlc.util.ascComp
 import org.videolan.vlc.util.descComp
 import org.videolan.vlc.util.determineMaxNbOfDigits
@@ -326,7 +327,7 @@ abstract class BrowserProvider(val context: Context, val dataset: LiveDataset<Me
                                 }
                                 continue@loop
                             }
-                            if (mw.uri.scheme == "otg" || mw.uri.scheme == "content") continue@loop
+                            if (mw.uri.scheme == "otg" || mw.uri.scheme == "content" || mw.uri.scheme == UsbDvd.BROWSER_SCHEME) continue@loop
                             mw
                         }
                         MediaLibraryItem.TYPE_STORAGE ->
