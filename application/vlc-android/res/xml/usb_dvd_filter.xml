@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- USB mass-storage devices using the Bulk-Only Transport (0x50): USB DVD drives -->
+<resources>
+    <usb-device class="8" protocol="80" />
+</resources>

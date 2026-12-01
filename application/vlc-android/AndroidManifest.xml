@@ -976,6 +976,18 @@
                 android:resource="@xml/searchable"/>
         </activity>
         <activity
+            android:name=".gui.UsbDvdActivity"
+            android:exported="true"
+            android:label="@string/usb_dvd"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/usb_dvd_filter"/>
+        </activity>
+        <activity
             android:name=".gui.onboarding.OnboardingActivity"
             android:theme="@style/Theme.VLC.Onboarding"/>
         <activity

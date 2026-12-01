@@ -74,6 +74,7 @@ import org.videolan.vlc.media.queue.PlayQueue
 import org.videolan.vlc.media.queue.QueueNavigator
 import org.videolan.vlc.util.FileUtils
 import org.videolan.vlc.util.FontCache
+import org.videolan.vlc.util.UsbDvd
 import org.videolan.vlc.util.setResumeProgram
 import org.videolan.vlc.util.updateNextProgramAfterThumbnailGeneration
 
@@ -306,6 +307,7 @@ class PlaybackController(
             media.addOption(":start-time=${start / 1000L}")
             media.addOption(":no-sout-chromecast-video")
             VLCOptions.setMediaOptions(media, ctx, flags or mw.flags, PlaybackService.hasRenderer())
+            UsbDvd.addMediaOptions(media, uri)
 
             if (playlistManager.isBenchmark) {
                 media.addOption(":no-audio")

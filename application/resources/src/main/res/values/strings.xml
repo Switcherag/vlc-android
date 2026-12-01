@@ -1447,4 +1447,8 @@
     <string name="feedback_email_warning_try_anyway">Try anyway</string>
     <string name="forum_url" translatable="false">https://forum.videolan.org/viewforum.php?f=35</string>
     <string name="doc_url" translatable="false">https://docs.videolan.me/vlc-user/android/</string>
+    <string name="usb_dvd">USB DVD drive</string>
+    <string name="usb_dvd_no_drive">No USB DVD drive found</string>
+    <string name="usb_dvd_permission_denied">Access to the USB DVD drive was refused</string>
+    <string name="usb_dvd_open_failed">Cannot open the USB DVD drive</string>
 </resources>
